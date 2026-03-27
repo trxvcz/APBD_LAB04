@@ -1,3 +1,4 @@
+using System.Diagnostics.Metrics;
 using LinqConsoleLab.PL.Data;
 
 namespace LinqConsoleLab.PL.Exercises;
@@ -184,7 +185,12 @@ public sealed class ZadaniaLinq
     /// </summary>
     public IEnumerable<string> Zadanie11_PolaczStudentowIZapisy()
     {
-        throw Niezaimplementowano(nameof(Zadanie11_PolaczStudentowIZapisy));
+        return DaneUczelni.Studenci.Join(
+            DaneUczelni.Zapisy,
+            s => s.Id,
+            z => z.StudentId,
+            (s, z) => new { s.Imie, s.Nazwisko, z.DataZapisu }.ToString()
+        );
     }
 
     /// <summary>
@@ -200,7 +206,17 @@ public sealed class ZadaniaLinq
     /// </summary>
     public IEnumerable<string> Zadanie12_ParyStudentPrzedmiot()
     {
-        throw Niezaimplementowano(nameof(Zadanie12_ParyStudentPrzedmiot));
+        return DaneUczelni.Zapisy.Join(
+            DaneUczelni.Studenci,
+            z=>z.StudentId,
+            s=>s.Id,
+            (z,s) =>new {z,s}
+        ).Join(
+            DaneUczelni.Przedmioty,
+            n=>n.z.PrzedmiotId,
+            p=>p.Id,
+            (n,p)=>new {n.s.Imie,n.s.Nazwisko,p.Nazwa}.ToString()
+        );
     }
 
     /// <summary>
@@ -215,7 +231,13 @@ public sealed class ZadaniaLinq
     /// </summary>
     public IEnumerable<string> Zadanie13_GrupowanieZapisowWedlugPrzedmiotu()
     {
-        throw Niezaimplementowano(nameof(Zadanie13_GrupowanieZapisowWedlugPrzedmiotu));
+        return DaneUczelni.Zapisy.Join(
+            DaneUczelni.Przedmioty,
+            z => z.PrzedmiotId,
+            p => p.Id,
+            (z, p) => new { z, p }
+        ).GroupBy(n => n.p.Nazwa)
+         .Select(g => $"{g.Key}, {g.Count()}");
     }
 
     /// <summary>
@@ -232,7 +254,14 @@ public sealed class ZadaniaLinq
     /// </summary>
     public IEnumerable<string> Zadanie14_SredniaOcenaNaPrzedmiot()
     {
-        throw Niezaimplementowano(nameof(Zadanie14_SredniaOcenaNaPrzedmiot));
+        return DaneUczelni.Zapisy.Join(
+            DaneUczelni.Przedmioty,
+            z => z.PrzedmiotId,
+            p => p.Id,
+            (z, p) => new { z, p }
+        ).Where(n => n.z.OcenaKoncowa != null)
+         .GroupBy(n => n.p.Nazwa)
+         .Select(g => $"{g.Key}, {g.Average(n => n.z.OcenaKoncowa)}");
     }
 
     /// <summary>
@@ -248,9 +277,12 @@ public sealed class ZadaniaLinq
     /// </summary>
     public IEnumerable<string> Zadanie15_ProwadzacyILiczbaPrzedmiotow()
     {
-        throw Niezaimplementowano(nameof(Zadanie15_ProwadzacyILiczbaPrzedmiotow));
+        return from pr in DaneUczelni.Prowadzacy
+            join p in DaneUczelni.Przedmioty on pr.Id equals p.ProwadzacyId into przedmiotyProwadzacego
+            from pp in przedmiotyProwadzacego.DefaultIfEmpty()
+            group pp by new { pr.Imie, pr.Nazwisko } into g
+            select $"{g.Key.Imie}, {g.Key.Nazwisko}, {g.Count(pp => pp != null)}";
     }
-
     /// <summary>
     /// Zadanie:
     /// Dla każdego studenta znajdź jego najwyższą ocenę końcową.
@@ -265,7 +297,20 @@ public sealed class ZadaniaLinq
     /// </summary>
     public IEnumerable<string> Zadanie16_NajwyzszaOcenaKazdegoStudenta()
     {
-        throw Niezaimplementowano(nameof(Zadanie16_NajwyzszaOcenaKazdegoStudenta));
+        return DaneUczelni.Studenci.Join(
+            DaneUczelni.Zapisy,
+            s=>s.Id,
+            z=>z.StudentId,
+            (s,z)=> new {s.Imie,s.Nazwisko,z.OcenaKoncowa})
+            .Where(z=>z.OcenaKoncowa != null)
+            .GroupBy(g=>new {g.Imie,g.Nazwisko})
+            .Select(
+                b=> 
+                {
+                    var maxOcena = b.Max(z => z.OcenaKoncowa);
+                    return $"{b.Key.Imie}, {b.Key.Nazwisko}, {maxOcena}";
+                }
+            );
     }
 
     /// <summary>
@@ -283,7 +328,15 @@ public sealed class ZadaniaLinq
     /// </summary>
     public IEnumerable<string> Wyzwanie01_StudenciZWiecejNizJednymAktywnymPrzedmiotem()
     {
-        throw Niezaimplementowano(nameof(Wyzwanie01_StudenciZWiecejNizJednymAktywnymPrzedmiotem));
+        return DaneUczelni.Studenci.Join(
+            DaneUczelni.Zapisy,
+            s => s.Id,
+            z=>z.StudentId,
+            (s,z)=> new {s,z}
+        ).Where(n=> n.z.CzyAktywny.Equals(1))
+        .GroupBy(n=> new {n.s.Imie,n.s.Nazwisko})
+        .Where(n=>n.Count()>1)
+        .Select(n =>$"{n.Key.Imie}, {n.Key.Nazwisko}, {n.Count()}");
     }
 
     /// <summary>
